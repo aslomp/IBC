@@ -18,6 +18,10 @@
 
 package ibcalpha.ibc;
 
+import com.warrenstrange.googleauth.GoogleAuthenticator;
+import com.warrenstrange.googleauth.GoogleAuthenticatorConfig;
+import com.warrenstrange.googleauth.GoogleAuthenticatorKey;
+
 import java.awt.Window;
 import java.awt.event.WindowEvent;
 import javax.swing.JDialog;
@@ -53,6 +57,9 @@ public class SecondFactorAuthenticationDialogHandler implements WindowHandler {
                 doReadonlyLogin(window);
             } else if (secondFactorDeviceSelectionRequired(window)) {
                 selectSecondFactorDevice(window);
+            } else if (isTotpPrompt(window)) {
+                // This is a TOTP code entry dialog - auto-fill if we have a secret
+                handleTotpEntry(window);
             } else {
                 LoginManager.loginManager().setLoginState(LoginManager.LoginState.TWO_FA_IN_PROGRESS);
             }
@@ -116,5 +123,60 @@ public class SecondFactorAuthenticationDialogHandler implements WindowHandler {
         }
         Utils.logError("could not find second factor device '" + secondFactorDevice + "' in the list");
     }
-    
+
+    /**
+     * Checks if this dialog is prompting for a TOTP code (Mobile Authenticator).
+     */
+    private boolean isTotpPrompt(Window window) {
+        // Look for the TOTP prompt text
+        return SwingUtils.findLabel(window, "Enter Mobile Authenticator") != null ||
+               SwingUtils.findLabel(window, "Authenticator app code") != null;
+    }
+
+    /**
+     * Handles automatic TOTP code entry if a secret is configured.
+     */
+    private void handleTotpEntry(Window window) {
+        String totpSecret = Settings.settings().getString("TwsTotpSecret", "");
+
+        if (totpSecret == null || totpSecret.isEmpty()) {
+            Utils.logToConsole("TOTP secret not configured. Please set TwsTotpSecret in config.ini or TwsTotpSecret in secrets file.");
+            LoginManager.loginManager().setLoginState(LoginManager.LoginState.TWO_FA_IN_PROGRESS);
+            return;
+        }
+
+        try {
+            Utils.logToConsole("Generating TOTP code...");
+
+            // Create Google Authenticator with default config (uses BASE32 by default)
+            GoogleAuthenticator googleAuth = new GoogleAuthenticator();
+
+            // Generate the TOTP code (returns int)
+            int code = googleAuth.getTotpPassword(totpSecret);
+            String codeStr = String.format("%06d", code);  // Pad to 6 digits
+
+            Utils.logToConsole("TOTP code generated: " + codeStr);
+
+            // Find the text field and enter the code
+            // Based on window structure: twslaunch.trader.common.document.u is a JTextField
+            if (SwingUtils.setTextField(window, 0, codeStr)) {
+                Utils.logToConsole("TOTP code entered in text field");
+
+                // Click OK button
+                if (SwingUtils.clickButton(window, "OK")) {
+                    Utils.logToConsole("Clicked OK button");
+                } else {
+                    Utils.logError("Could not click OK button");
+                }
+            } else {
+                Utils.logError("Could not find TOTP text field");
+            }
+
+        } catch (Exception e) {
+            Utils.logError("Failed to generate TOTP code: " + e.getMessage());
+            e.printStackTrace();
+            LoginManager.loginManager().setLoginState(LoginManager.LoginState.TWO_FA_IN_PROGRESS);
+        }
+    }
+
 }
