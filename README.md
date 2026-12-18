@@ -2,10 +2,92 @@
 
 This is a fork of the original repository. Since I need and use it, I forked it and will contains the Kesor TOTP patch. I will not work on future work since everything I need is there.
 Nor will I do active development except for keeping it running.
-Check the [Kesor patch[(https://github.com/kesor/ibc-totp) and check especially security
+See the [Kesor patch](https://github.com/kesor/ibc-totp), especially its security warning.
 
 
   
+## Kubernetes Deployment
+
+I run the Docker image in my own Kubernetes cluster. The following example shows how to mount the IBC configuration and credentials into the container.
+
+### Pod configuration
+
+Add the following to the Pod spec (under `spec.template.spec` for a Deployment):
+
+```yaml
+securityContext:
+  fsGroup: 500
+
+volumes:
+  - name: ibc-config
+    configMap:
+      name: ibc-config
+
+  - name: ibc-secrets
+    secret:
+      secretName: ibc-bv
+      defaultMode: 288 # 0440
+      items:
+        - key: config.ini
+          path: tws.secrets
+
+containers:
+  - name: ibgateway
+    image: your-registry/ibgateway:stable
+
+    volumeMounts:
+      - name: ibc-config
+        mountPath: /tmp/config
+        readOnly: true
+
+      - name: ibc-secrets
+        mountPath: /docker
+        readOnly: true
+
+    env:
+      - name: IBC_SRC
+        value: /tmp/config/config.ini
+
+      - name: SECRET_FILE
+        value: /docker/tws.secrets
+
+    ports:
+      - name: api
+        containerPort: 4002
+
+      - name: vnc
+        containerPort: 5900
+```
+
+Replace the example image reference with your own built image.
+
+### IBC configuration
+
+Create a ConfigMap named `ibc-config` with a key named `config.ini` containing your regular IBC configuration. Use [resources/config.ini](resources/config.ini) as a starting point. Configure the trading mode (use paper trading for initial tests) and the other IBC settings as required. The container forwards port 4002 to the Gateway API on port 4001 inside the container, so configure the Gateway API to listen on port 4001.
+
+### Credentials and TOTP
+
+Create a Kubernetes Secret named `ibc-bv` containing a key named `config.ini` with the following content:
+
+```bash
+IbLoginId='YOUR_IBKR_USERNAME'
+IbPassword='YOUR_IBKR_PASSWORD'
+TWS_TOTP_SECRET='YOUR_TOTP_SECRET'
+```
+
+The Secret key is mounted as `/docker/tws.secrets`. The startup script copies the regular IBC configuration to a writable file and merges these credentials into it, mapping `TWS_TOTP_SECRET` to the IBC setting `TwsTotpSecret`.
+
+The credentials file is sourced by Bash, so values must be correctly shell-quoted. Only use a trusted credentials file.
+
+**Security:** Never commit real credentials or TOTP secrets to version control. Storing both the password and the TOTP seed on the same system reduces the independence of the second factor. Restrict access to Kubernetes Secrets, the container, VNC, and logs. The TOTP patch and startup script may log sensitive authentication information, including the TOTP seed, generated codes and VNC password. Do not share unredacted logs. See the [security warning in the Kesor project](https://github.com/kesor/ibc-totp#readme).
+
+### Exposed ports
+
+| Port | Description |
+| --- | --- |
+| 4002 | IB Gateway API (forwarded to port 4001 internally) |
+| 5900 | VNC access |
+
 ## ORIGINAL PROJECT RETIREMENT
 
 >**This project has been retired, as of 1 September 2026. By 'retired', I mean that
@@ -130,7 +212,7 @@ behaviour you're seeing.
 Note that IBC creates a log file that records a lot of useful information
 that can be very helpful in diagnosing users' problems. The location of
 this log file is prominently displayed in the window that appears when you
-run IBC. Please attach this log file to any problem reports.
+run IBC. Please attach only relevant, redacted excerpts to problem reports. Never include credentials, TOTP seeds or codes, VNC passwords, or other sensitive account information.
 
 Contributing
 ------------
