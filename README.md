@@ -1,3 +1,10 @@
+## CONTINUATION ##
+
+This is a fork of the original repository. Since I need and use it, I forked it and will apply the Kesor TOTP patch.
+
+Will include Dockerfile as well so it can be run unattended on kubernetes cluster
+
+
 ## PROJECT RETIREMENT
 
 >**This project has been retired, as of 1 September 2026. By 'retired', I mean that
