@@ -6,6 +6,61 @@ See the [Kesor patch](https://github.com/kesor/ibc-totp), especially its securit
 
 
   
+## Docker image
+
+The [Dockerfile](Dockerfile) builds a self-contained, headless IB Gateway image for Linux x86-64. It uses a multi-stage build:
+
+### Build stage
+
+- Downloads and installs the current IB Gateway Stable standalone release directly from Interactive Brokers.
+- Downloads GoogleAuth 1.5.0 and Commons Codec 1.17.1 from Maven Central.
+- Compiles IBC from the source code in this repository using Eclipse Temurin JDK 25 and the original Ant build (`ant clean dist`), against the installed Gateway JAR files.
+- Verifies that the integrated Kesor TOTP patch is present in the compiled IBC code.
+
+### Runtime stage
+
+- Uses Ubuntu Resolute and upgrades installed OS packages during the image build.
+- Copies the installed Gateway, its bundled Java runtime and the compiled IBC distribution into the final image. The Java compiler and Ant are not included.
+- Installs Xvfb for headless operation, x11vnc for remote access to the graphical interface, and socat for forwarding API connections.
+- Runs as a non-root user (UID/GID 500).
+- Uses [run.sh](run.sh) to load the configuration and credentials, start the virtual display, VNC and IBC, and exit if a required process stops.
+
+No pre-built IBC archive, local Java dependencies or IBKR installer are required. Credentials are supplied at runtime, not during the build.
+
+### Building the image
+
+Install Docker with BuildKit support, then run:
+
+```bash
+git clone https://github.com/aslomp/IBC.git
+cd IBC
+
+docker build --pull --no-cache -t ibgateway:stable .
+```
+
+Using `--pull --no-cache` refreshes the base images, downloads the current Stable Gateway installer, and reruns the OS package upgrade. The installer URL points to a moving Stable release rather than a fixed IB Gateway version.
+
+If you only want to refresh the Gateway download and reuse other cached layers, use the supported build argument:
+
+```bash
+docker build --pull \
+    --build-arg IB_GATEWAY_CACHE_BUST="$(date +%s)" \
+    -t ibgateway:stable .
+```
+
+This does not guarantee that the OS package upgrade layer is rerun. Use the full no-cache build above when refreshing security updates.
+
+### Pushing to a container registry
+
+```bash
+docker tag ibgateway:stable your-registry/ibgateway:stable
+docker push your-registry/ibgateway:stable
+```
+
+Replace `your-registry` with your own registry and repository prefix. Authenticate to the registry first if required. The resulting image can be used in the Kubernetes deployment below.
+
+Test a newly built image with a paper trading account before using it with a live account. Keep the previous working image available using a distinct tag or image digest.
+
 ## Kubernetes Deployment
 
 I run the Docker image in my own Kubernetes cluster. The following example shows how to mount the IBC configuration and credentials into the container.
