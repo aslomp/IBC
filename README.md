@@ -1,11 +1,11 @@
 ## CONTINUATION ##
 
-This is a fork of the original repository. Since I need and use it, I forked it and will apply the Kesor TOTP patch. I will not work on future work since everything I need is there.
-Nor will I do active development except for keeping it running
+This is a fork of the original repository. Since I need and use it, I forked it and will contains the Kesor TOTP patch. I will not work on future work since everything I need is there.
+Nor will I do active development except for keeping it running.
+Check the [Kesor patch[(https://github.com/kesor/ibc-totp) and check especially security
 
-Will include Dockerfile as well so it can be run unattended on kubernetes cluster
 
-
+  
 ## ORIGINAL PROJECT RETIREMENT
 
 >**This project has been retired, as of 1 September 2026. By 'retired', I mean that
