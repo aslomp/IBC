@@ -6,7 +6,7 @@ Nor will I do active development except for keeping it running
 Will include Dockerfile as well so it can be run unattended on kubernetes cluster
 
 
-## PROJECT RETIREMENT
+## ORIGINAL PROJECT RETIREMENT
 
 >**This project has been retired, as of 1 September 2026. By 'retired', I mean that
 there will be no further development of IBC, other than completing work in progress
@@ -35,7 +35,7 @@ at that date and fixing any significant newly reported bugs.**
 <br><br>
 
 **Download the
-[latest official release here](https://github.com/IbcAlpha/IBC/releases/latest)**
+[latest official release here](https://github.com/aslomp/IBC/releases/latest)**
 
 IBC automates many aspects of running [Interactive Brokers](https://www.interactivebrokers.com) [Trader Workstation and Gateway](https://www.interactivebrokers.com/en/index.php?f=14099#tws-software)
 that would otherwise involve manual intervention. It's especially useful for
