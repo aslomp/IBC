@@ -72,13 +72,15 @@ RUN set -eu; \
 
 FROM ${RUNTIME_IMAGE} AS runtime
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-        adduser bash ca-certificates xvfb xauth x11vnc socat xterm \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
+        adduser bash ca-certificates openssl xvfb xauth x11-utils x11vnc socat xterm \
         fontconfig fonts-dejavu-core libx11-6 libxext6 libxi6 libxrender1 \
         libxtst6 libfreetype6 libasound2t64 libgl1 \
     && rm -rf /var/lib/apt/lists/* \
     && addgroup --system --gid 500 appgroup \
-    && adduser --system --uid 500 --ingroup appgroup --home /home/appuser appuser
+    && adduser --system --uid 500 --ingroup appgroup --home /home/appuser appuser \
+    && mkdir -p /tmp/.X11-unix \
+    && chmod 1777 /tmp/.X11-unix
 
 ENV HOME=/home/appuser
 COPY --from=builder --chown=500:500 /home/appuser/ /home/appuser/
