@@ -161,6 +161,25 @@ The credentials file is sourced by Bash, so values must be correctly shell-quote
 | 4002 | IB Gateway API (forwarded to port 4001 internally) |
 | 5900 | VNC access |
 
+### Network and account security
+
+For Kubernetes deployments, use a network plugin that enforces [NetworkPolicies](https://kubernetes.io/docs/concepts/services-networking/network-policies/) and apply a restrictive NetworkPolicy to the IB Gateway pods.
+
+- Deny ingress by default and allow TCP port 4002 only from authorized trading applications.
+- Restrict VNC (TCP port 5900) to trusted administrative access, preferably through an authenticated Kubernetes port-forward. Do not expose the API or VNC directly to the public internet.
+- Restrict outbound traffic to the DNS and IBKR services required by Gateway, using firewall or CNI capabilities appropriate to your environment. Verify that login and reconnection continue to work.
+- Restrict Kubernetes RBAC access to Secrets, pod execution, port-forwarding and logs. NetworkPolicies are an additional layer of protection, not a substitute for these controls.
+
+Apply restrictions on the Interactive Brokers side as well:
+
+- Where supported by your account type, create a dedicated automation user with only the trading, market data and other permissions actually required by your application. Do not grant funding, withdrawal or unnecessary account administration permissions.
+- Use [IBKR IP restrictions](https://www.ibkrguides.com/clientportal/usersettings/iprestrictions.htm), where available, to restrict trading access to the trusted public outbound IP address(es) of your infrastructure. This is the IP address seen by IBKR, not the internal Kubernetes pod or Service address.
+- Keep administrative access and its authentication factors separate from the automation environment. For read-only integrations, enable the Gateway's read-only API setting.
+
+See [IBKR Users and Access Rights](https://www.ibkrguides.com/clientportal/uar/users.htm) for account-side configuration. Available permissions and restrictions depend on the account type. IBKR IP restrictions protect trading access but do not necessarily block all administrative access.
+
+These controls are especially important when the IBKR password and TOTP seed are stored in the same environment. They reduce the impact of a compromised container or credential but do not eliminate the associated risk.
+
 ## ORIGINAL PROJECT RETIREMENT
 
 >**This project has been retired, as of 1 September 2026. By 'retired', I mean that
