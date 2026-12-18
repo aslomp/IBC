@@ -1,14 +1,22 @@
-## CONTINUATION ##
+# IBC – IB Gateway with TOTP support
 
-This is a fork of the original repository. Since I need and use it, I forked it and will contains the Kesor TOTP patch. I will not work on future work since everything I need is there.
-Nor will I do active development except for keeping it running.
-See the [Kesor patch](https://github.com/kesor/ibc-totp), especially its security warning.
+This is an independent fork of the original IBC project, which was retired on September 1, 2026. I use IBC in my own trading infrastructure and have made this fork publicly available to keep it working with IB Gateway. There are no plans for active feature development or architectural changes.
 
+The Dockerfile provides a complete, self-contained IB Gateway environment, combining the latest available IB Gateway Stable standalone release at build time with IBC compiled from source and the integrated [Kesor TOTP patch](https://github.com/kesor/ibc-totp). It includes the Java runtime, a virtual display and VNC access. No separate installation of IB Gateway, IBC or Java on the host is required.
 
-  
+## Scope and documentation
+
+This container is specifically intended for IB Gateway, not Trader Workstation (TWS). The original IBC source code and user guide have been retained, including references to TWS and native installations on Windows, macOS and Linux. Those instructions describe the original IBC project and may differ from, or not apply to, this containerized setup.
+
+The container itself uses Linux x86-64 (amd64). It can run on Linux, Windows or macOS hosts that support compatible Linux containers, as well as Kubernetes. Other CPU architectures may require emulation and are not documented or tested here. The host operating system does not need its own IBC or Java installation.
+
+For building and running this fork as a container, follow the Docker and Kubernetes instructions below. The original IBC documentation remains useful for application settings and general IBC behavior.
+
+See also the [security considerations of the Kesor TOTP implementation](https://github.com/kesor/ibc-totp#readme).
+
 ## Docker image
 
-The [Dockerfile](Dockerfile) builds a self-contained, headless IB Gateway image for Linux x86-64. It uses a multi-stage build:
+The [Dockerfile](Dockerfile) builds the complete headless IB Gateway environment as a Linux x86-64 container image. It uses a multi-stage build:
 
 ### Build stage
 
@@ -181,8 +189,11 @@ at that date and fixing any significant newly reported bugs.**
 
 <br><br>
 
-**Download the
-[latest official release here](https://github.com/aslomp/IBC/releases/latest)**
+## Original IBC functionality
+
+The following describes the capabilities of the upstream IBC project. TWS-specific functionality and native installation details do not apply to the Docker image provided by this fork.
+
+[Original IBC releases](https://github.com/IbcAlpha/IBC/releases/latest) | [Releases of this fork](https://github.com/aslomp/IBC/releases)
 
 IBC automates many aspects of running [Interactive Brokers](https://www.interactivebrokers.com) [Trader Workstation and Gateway](https://www.interactivebrokers.com/en/index.php?f=14099#tws-software)
 that would otherwise involve manual intervention. It's especially useful for
@@ -208,60 +219,29 @@ of the week
 * It can be remotely instructed to shut down TWS or Gateway, which can
 be useful if they are running in the cloud or on an inaccessible computer
 
-IBC runs on Windows, macOS and Linux.
+The original IBC project supports native installations on Windows, macOS and Linux. This fork's Docker deployment uses the Linux container runtime described above.
 
-> IMPORTANT NOTICES
->
-> Please note that IBC cannot automatically complete your login if
-Interactive Brokers have given you a card or device that you must use
-during login. IBC can still enter your username and password, but you
-will have to type in the relevant code, or use the IBKR Mobile app to
-complete the login. You can request Interactive Brokers (via your
-Account Management page on their website) to relax this requirement
-when logging in to TWS or Gateway, but you will lose certain guarantees
-should you suffer losses as a result of your account being compromised.
->
-> If you're moving to IBC from IBController, there are some changes
-that you'll have to make. See the [IBC User Guide](userguide.md) for
-further information.
->
-> No guarantee is given that this repository will be in a fully
-self-consistent state at all times. In particular, if you build IBC.jar
-directly from this repository, you should test thoroughly before
-deploying it (an example of this might be when composing a Docker image).
+### Authentication and original IBC documentation
 
+The original IBC supports username and password entry and interaction with IBKR Mobile authentication. This fork also integrates the Kesor TOTP implementation for compatible authenticator prompts. Other authentication methods may still require manual interaction. The original IBC user guide describes the upstream authentication behavior and may not cover the integrated TOTP feature.
+
+Users migrating from IBController can refer to the [IBC User Guide](userguide.md) for historical migration information. Newly built images should be tested before deployment.
 
 Downloads
 ---------
 
-If you just want to use IBC without modifying it, you should download
-the latest official release ZIP which you can find
-[here](https://github.com/IbcAlpha/IBC/releases/latest). Note that
-there are separate release files for Windows, macOS and Linux.
-
-Users who want to make changes to IBC should clone this repository
-in the usual way.
+For the containerized IB Gateway setup, clone this repository and build the Docker image using the instructions above. The original IBC project also provides [native release ZIP files](https://github.com/IbcAlpha/IBC/releases/latest) for Windows, macOS and Linux; these are upstream releases and are not required for this Docker deployment.
 
 User Guide
 ----------
 
-Please see the [IBC User Guide](userguide.md) for installation and
-usage instructions. The User Guide is also included as a PDF file in the
-download ZIPs.
+The original [IBC User Guide](userguide.md) is retained as a reference for IBC settings and behavior. Its native installation instructions, TWS-specific sections and platform-specific startup procedures may differ from this Docker deployment. Use the Docker and Kubernetes instructions in this README for container setup.
 
 Support
 -------
 
-> IMPORTANT
-> By far the most common problem that users have when setting up IBC
-is the result of trying to use it with the self-updating version of TWS.
->
->**IBC DOES NOT WORK with the self-updating version of TWS.**
->
->You must install the offline version of TWS for use with IBC.
->
->Note however that there is no self-updating version of the Gateway, so the
-normal Gateway installer will work fine if you only want to use the Gateway.
+The upstream documentation discusses the offline and self-updating versions of TWS. This distinction is not relevant to the Docker build, which downloads the IB Gateway Stable standalone installer directly from IBKR.
+
 
 If you need assistance with running IBC, or have any queries or suggestions
 for improvement, you should join the [IBC User Group](https://groups.io/g/ibcalpha).
