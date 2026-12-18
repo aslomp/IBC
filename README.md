@@ -1,6 +1,7 @@
 ## CONTINUATION ##
 
-This is a fork of the original repository. Since I need and use it, I forked it and will apply the Kesor TOTP patch.
+This is a fork of the original repository. Since I need and use it, I forked it and will apply the Kesor TOTP patch. I will not work on future work since everything I need is there.
+Nor will I do active development except for keeping it running
 
 Will include Dockerfile as well so it can be run unattended on kubernetes cluster
 
