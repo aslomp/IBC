@@ -50,14 +50,24 @@ docker build --pull \
 
 This does not guarantee that the OS package upgrade layer is rerun. Use the full no-cache build above when refreshing security updates.
 
-### Pushing to a container registry
+### Distribution policy
+
+Pre-built Docker images containing IB Gateway are intentionally not distributed by this project.
+
+IB Gateway is proprietary software owned by Interactive Brokers and is not covered by the IBC GPL license. The Dockerfile downloads IB Gateway directly from the official IBKR servers during the build process.
+
+Users are responsible for building their own images and complying with the applicable Interactive Brokers licensing terms. Do not publicly redistribute images containing IB Gateway unless you have the necessary permission from Interactive Brokers.
+
+The IBC source code is distributed under its original GPL license; see [LICENSE.txt](LICENSE.txt).
+
+### Pushing to a private container registry
 
 ```bash
 docker tag ibgateway:stable your-registry/ibgateway:stable
 docker push your-registry/ibgateway:stable
 ```
 
-Replace `your-registry` with your own registry and repository prefix. Authenticate to the registry first if required. The resulting image can be used in the Kubernetes deployment below.
+Replace `your-registry` with your own private registry and repository prefix. Authenticate to the registry first if required. The resulting image can be used in the Kubernetes deployment below.
 
 Test a newly built image with a paper trading account before using it with a live account. Keep the previous working image available using a distinct tag or image digest.
 
